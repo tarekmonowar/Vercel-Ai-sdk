@@ -3,8 +3,10 @@ import { getRagPrompt, combineDocuments } from "./utils.js";
 import { generateText } from "ai";
 import { ingestDocuments } from "./upsertDocuments.js";
 import { classifyAndRetrieve } from "./agenticRetrieval.js";
+import { webSearchRetrievalAgent } from "./webSearchRetrival.js";
 
 const query = "How do i access the scrimba discord?";
+const webSearchQuery = "What is the latest openai large language model?";
 const aiModel = process.env.AI_MODEL;
 
 async function main(query) {
@@ -13,7 +15,12 @@ async function main(query) {
   /* retrieve docs that contain content relevant to the query */
   // await basicRetrieval(query)
   /*classify user prompt to decide whether to initiate retrieval */
-  const response = await classifyAndRetrieve(query);
+  // const response = await classifyAndRetrieve(query);
+  // console.log(
+  //   `\n\nGenerated answer: ${response.answer}\n\nRetrieval docs: ${response.sources ? JSON.stringify(response.sources, null, 2) : null}`,
+  // );
+  const response = await webSearchRetrievalAgent(query);
+
   console.log(
     `\n\nGenerated answer: ${response.answer}\n\nRetrieval docs: ${response.sources ? JSON.stringify(response.sources, null, 2) : null}`,
   );
