@@ -7,137 +7,146 @@ import { z } from "zod";
 const EMBEDDING_MODEL_NAME = process.env.EMBEDDING_MODEL_NAME;
 const aiModel = openai(process.env.AI_MODEL);
 
+const PRICE_TABLE = {
+  milk: 1.59,
+  bread: 2.49,
+  eggs: 3.29,
+  apple: 0.89,
+  banana: 0.59,
+};
+
 async function main() {
-  // await basicWeatherToolCall();
-
-  // await multipleToolCalls();
-
-  await generateResponseFromToolCalls();
+  // Uncomment the one you're working on:
+  // await singleToolCallExercise();
+  // await multipleToolCallsExercise();
+  await summarizeWithStopWhenExercise();
 }
 
-main();
+main().catch(console.error);
 
-async function basicWeatherToolCall() {
-  const result = await generateText({
-    model: aiModel,
-    tools: {
-      weather: tool({
-        description: "Get the weather in a location",
-        inputSchema: z.object({
-          location: z.string().describe("The location to get the weather for"),
-        }),
-        //needsApproval: true, //By default, tools with an execute function run automatically as the model calls them. You can require approval before execution by setting needsApproval:
-        /**
-         * This is an optional async function called with the inputs the model generates from the tool call.
-         */
-        execute: async ({ location }) => ({
-          location,
-          temperature: 50 + Math.floor(Math.random() * 21) - 10, //random number
-        }),
-      }),
-    },
-    prompt: "What is the weather in New York?",
+async function singleToolCallExercise() {
+  // TODO A: Define the tool (use z.object({ item: z.string() })).
+  const priceLookup = tool({
+    description: "Return the price in USD for a grocery item.",
+    inputSchema: z.object({
+      item: z.string(),
+    }),
+    execute: async ({ item }) => ({
+      // TODO: read and return price from PRICE_TABLE (fallback to null if not found)
+      item,
+      price: PRICE_TABLE[item.toLowerCase()] ?? null,
+    }),
   });
 
-  //input params passed into the execute function
-  for (const toolCall of result.toolCalls) {
-    console.log(toolCall);
-  }
-
-  // generated output from the function call
-  for (const toolResults of result.toolResults) {
-    console.log(toolResults);
-  }
-
-  //  console.log(`Full results object: ${JSON.stringify(result, null, 2)}`)
-}
-
-async function multipleToolCalls() {
+  // TODO B & C: Ask for milk price and pass your tool into generateText
   const result = await generateText({
     model: aiModel,
     tools: {
-      weather: tool({
-        description: "Get the weather in a location",
-        inputSchema: z.object({
-          location: z.string().describe("The location to get the weather for"),
-        }),
-        /**
-         * This is an optional async function called with the inputs the model generates from the tool call.
-         */
-        execute: async ({ location }) => ({
-          location,
-          temperature: 50 + Math.floor(Math.random() * 21) - 10, //random number
-        }),
-      }),
-      cityAttractions: tool({
-        description: "Get the tourist attractions",
-        inputSchema: z
-          .object({ city: z.string() })
-          .describe("attractions in the city"),
-        execute: async ({ city }) => ({
-          city,
-          attractions: ["Statue of Liberty", "Central Park", "Met Museum"],
-        }),
-      }),
+      priceLookup,
     },
+    prompt: "How much does milk cost?",
+  });
+
+  // TODO D: Inspect what the model asked the tool to do and what came back
+  console.log("--- Tool Calls ---");
+  console.log(result.toolCalls);
+  console.log("--- Tool Results ---");
+  console.log(result.toolResults);
+
+  console.log("\n--- Final Text ---");
+  console.log(result.text);
+}
+
+async function multipleToolCallsExercise() {
+  const priceLookup = tool({
+    description: "Return the price in USD for a grocery item.",
+    inputSchema: z.object({ item: z.string() }),
+    execute: async ({ item }) => ({
+      item,
+      price: PRICE_TABLE[item.toLowerCase()] ?? null,
+    }),
+  });
+
+  // TODO B: Define deliveryEta tool with input: { address: string }
+  const deliveryEta = tool({
+    description: "Estimate delivery time in minutes to a given address.",
+    inputSchema: z.object({
+      address: z.string(),
+    }),
+    execute: async ({ address }) => {
+      // Pretend calculation:
+      const eta = 20 + Math.floor(Math.random() * 21); // 20–40 min
+      return { address, etaMinutes: eta };
+    },
+  });
+
+  // TODO C: Ask a question that likely triggers both tools
+  const result = await generateText({
+    model: aiModel,
+    tools: { priceLookup, deliveryEta },
     prompt:
-      "What is the weather in New York and what are the best attractions to visit?",
+      "How much do milk and bread cost, and how long to deliver to 221B Baker Street?",
   });
 
-  //input params passed into the execute function
-  for (const toolCall of result.toolCalls) {
-    console.log(toolCall);
-  }
+  // TODO D: Inspect tool calls/results
+  console.log("--- Tool Calls ---");
+  console.log(result.toolCalls);
+  console.log("--- Tool Results ---");
+  console.log(result.toolResults);
 
-  // generated output from the function call
-  for (const toolResults of result.toolResults) {
-    console.log(toolResults);
-  }
-
-  console.log(`Full results object: ${JSON.stringify(result, null, 2)}`);
+  console.log("\n--- Final Text ---");
+  console.log(result.text);
 }
 
 /**
  * By default tool calls only return results returned by the execute function. In order to instruct the model to summarize the tool results, use the `stopWhen` property to tell the model to auto-loop. After tools run, send their results back into the model for another turn so it can use them and produce text. `stepCountIs(n)` puts a hard ceiling on how many model turns you trigger.
  */
-async function generateResponseFromToolCalls() {
-  const NUMBER_OF_STEPS = 3;
-  const weather = tool({
-    description: "Get the weather in a location",
-    inputSchema: z.object({ location: z.string() }),
-    execute: async ({ location }) => ({ location, temperature: 72 }),
-  });
 
-  const cityAttractions = tool({
-    description: "Get attractions for a city",
-    inputSchema: z.object({ city: z.string() }),
-    execute: async ({ city }) => ({
-      city,
-      attractions: ["Central Park", "Met Museum"],
+async function summarizeWithStopWhenExercise() {
+  const NUMBER_OF_STEPS = 3;
+
+  // TODO A: Define tools
+  const priceLookup = tool({
+    description: "Return the price in USD for a grocery item.",
+    inputSchema: z.object({ item: z.string() }),
+    execute: async ({ item }) => ({
+      item,
+      price: PRICE_TABLE[item.toLowerCase()] ?? null,
     }),
   });
 
-  const result = await generateText({
-    model: aiModel,
-    tools: { weather, cityAttractions },
-    stopWhen: stepCountIs(NUMBER_OF_STEPS), //  1) tools; 2) model summarizes
-    prompt:
-      "What is the weather in New York and what are the best attractions to visit?",
+  const deliveryEta = tool({
+    description: "Estimate delivery time in minutes to a given address.",
+    inputSchema: z.object({ address: z.string() }),
+    execute: async ({ address }) => {
+      const eta = 20 + Math.floor(Math.random() * 21);
+      return { address, etaMinutes: eta };
+    },
   });
 
-  // extract all tool calls from the steps:
-  const allToolCalls = result.steps.flatMap((step) => step.toolCalls);
+  // TODO B: Enable auto-loop summarization
+  const result = await generateText({
+    model: aiModel,
+    tools: { priceLookup, deliveryEta },
+    stopWhen: stepCountIs(NUMBER_OF_STEPS),
+    prompt:
+      "I want to buy eggs and a banana. Use tools to check prices and tell me the total cost, then estimate delivery time to 221B Baker Street.",
+  });
 
-  console.log("allfff", allToolCalls);
+  // TODO C: Inspect all steps & final
+  console.log("--- ALL STEPS (auto-loop) ---");
+  console.log(
+    result.steps.map((s, i) => ({
+      step: i + 1,
+      type: s.type,
+      toolCalls: s.toolCalls,
+      toolResults: s.toolResults,
+      text: s.text,
+    })),
+  );
 
-  console.log("\n\n");
-
-  // generated output from the function call
-  for (const toolResults of result.toolResults) {
-    console.log(`Tool results: ${toolResults}`);
-  }
-
-  console.log(`Generated results: ${result.text}`);
+  console.log("\n--- Final Summary ---");
+  console.log(result.text);
 }
 
 // vercel response objevct
