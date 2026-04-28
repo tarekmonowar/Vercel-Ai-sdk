@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { openai } from "./config.js";
+import { openai } from "../config.js";
 import { generateText, tool, stepCountIs } from "ai";
 import { embed } from "ai";
 import { z } from "zod";

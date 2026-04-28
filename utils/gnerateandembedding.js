@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { openai } from "./config.js";
+import { openai } from "../config.js";
 import { generateText } from "ai";
 import { embed } from "ai";
 
