@@ -4,7 +4,7 @@ import {
   getGeneralPrompt,
   getFallbackPrompt,
   getRagPrompt,
-} from "./prompts.js";
+} from "./Prompt.js";
 import { combineDocuments } from "./utils.js";
 import { openai, supabase } from "./config.js";
 
@@ -12,8 +12,8 @@ const KNOWLEDGE_BASE_DESCRIPTION =
   "Scrimba, an online platform for learning to code";
 const SIMILARITY_MATCH_COUNT = 3;
 const EMBEDDING_MODEL_NAME = process.env.EMBEDDING_MODEL_NAME;
-const ANSWERING_MODEL = openai(process.env.AI_MODEL);
-const CLASSIFICATION_MODEL = openai(process.env.AI_MODEL);
+const ANSWERING_MODEL = process.env.AI_MODEL;
+const CLASSIFICATION_MODEL = process.env.AI_MODEL;
 
 export async function classifyAndRetrieve(question) {
   console.log(`[Normal] Received question: ${question}`);
