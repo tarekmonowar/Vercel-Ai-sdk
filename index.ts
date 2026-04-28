@@ -1,11 +1,11 @@
 import { retrieveSimilarDocs } from "./retrieveSimilarDocs.js";
 import { getRagPrompt, combineDocuments } from "./utils.js";
-import { aiModel } from "./constants.js";
 import { generateText } from "ai";
 import { ingestDocuments } from "./upsertDocuments.js";
 import { classifyAndRetrieve } from "./agenticRetrieval.js";
 
 const query = "How do i access the scrimba discord?";
+const aiModel = process.env.AI_MODEL;
 
 async function main(query) {
   /* split text into chunks, embed and store into vector db */
@@ -13,7 +13,7 @@ async function main(query) {
   /* retrieve docs that contain content relevant to the query */
   // await basicRetrieval(query)
   /*classify user prompt to decide whether to initiate retrieval */
-  await classifyAndRetrieve(query);
+  const response = await classifyAndRetrieve(query);
   console.log(
     `\n\nGenerated answer: ${response.answer}\n\nRetrieval docs: ${response.sources ? JSON.stringify(response.sources, null, 2) : null}`,
   );

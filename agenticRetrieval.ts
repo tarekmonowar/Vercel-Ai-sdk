@@ -1,4 +1,4 @@
-import { embed, generateText } from "ai";
+import { embed, generateText, generateObject } from "ai";
 import {
   getClassificationPrompt,
   getGeneralPrompt,
@@ -7,6 +7,7 @@ import {
 } from "./Prompt.js";
 import { combineDocuments } from "./utils.js";
 import { openai, supabase } from "./config.js";
+import { z } from "zod";
 
 const KNOWLEDGE_BASE_DESCRIPTION =
   "Scrimba, an online platform for learning to code";
@@ -26,15 +27,30 @@ export async function classifyAndRetrieve(question) {
       KNOWLEDGE_BASE_DESCRIPTION,
     );
 
-    const { text: classification } = await generateText({
+    const { object: classification } = await generateObject({
       model: openai(CLASSIFICATION_MODEL),
       prompt: classificationPrompt,
-      maxOutputTokens: 20,
-      temperature: 0, //controls randomness. Closer to 0 means less random outputs
+      schemaName: "retrieval_classification",
+      schemaDescription: "Classify the query",
+      schema: z.object({
+        reasoning: z
+          .string()
+          .describe("brief reasoning for the classification choice"),
+        type: z
+          .enum(["RETRIEVAL", "GENERAL"])
+          .describe(
+            "Is the question general or does it require knowledge base retrieval?",
+          ),
+      }),
     });
 
-    const decision = classification.trim().toUpperCase();
-    console.log(`[Normal] Classification result: ${decision}`);
+    const decision = classification.type.trim().toUpperCase();
+    console.log(
+      `classificationInfo: ${JSON.stringify(classification, null, 2)}`,
+    );
+    console.log(
+      `classification type: ${classification.type.trim().toUpperCase()}`,
+    );
 
     // 2. Handle Based on Classification
     if (decision === "GENERAL") {
